@@ -1,0 +1,41 @@
+# Clean SSL pretraining: checkpoint selection uses ONLY global training subjects.
+#
+# ssl_val_n: 5 holds 5 subjects from the global train pool as SSL-internal
+# validation.  Global val/test subjects are never seen during pretraining.
+# This makes downstream evaluation on global val subjects strictly clean.
+#
+# Use this config for the authoritative SSL→downstream comparison.
+# Job 18047 (ssl_val_n=0) is preserved as historical evidence.
+
+seed: 42
+max_epochs: 100
+patience: 20
+monitor_metric: val_loss
+monitor_mode: min
+track_bacc: false
+
+optimizer: adamw
+lr: 3.0e-4
+weight_decay: 0.01
+beta1: 0.9
+beta2: 0.95
+
+scheduler: cosine_warmup
+warmup_epochs: 10
+
+batch_size: 32
+gradient_accumulation_steps: 2
+
+use_amp: true
+amp_dtype: bfloat16
+grad_clip_norm: 1.0
+
+checkpoint_dir: experiments/checkpoints/ssl_pretrain_clean
+save_every_n_epochs: 10
+
+gpu_safety_threshold_mib: 8192
+
+# Hold 5 subjects from the global train pool for SSL-internal validation.
+# ssl_val subjects are derived deterministically: sorted(splits.train) shuffled
+# with Random(seed + 100), then the first ssl_val_n subjects become SSL val.
+ssl_val_n: 5

@@ -1,0 +1,26 @@
+# WBCIC-SHU dataset configuration — 2-class subset (51 of 62 subjects)
+# Yang et al. (2025) Scientific Data
+# https://www.nature.com/articles/s41597-025-04826-y
+#
+# n_times=1000 is the published preprocessed value (4 s × 250 Hz).
+# Run inspect_dataset.py on Vulpix to confirm; may be 875 (3.5 s thesis derivative).
+# patch_len=25 divides both 1000 and 875 evenly.
+
+name: wbcic_shu_2c
+
+# Geometry — confirmed from Yang et al. (2025)
+n_channels: 58
+n_times: 1000        # UPDATE if inspect_dataset.py reports 875
+sfreq: 250.0
+epoch_len_s: 4.0     # matches n_times / sfreq; update to 3.5 if n_times=875
+n_classes: 2
+file_format: mat
+
+# Split ratios
+val_ratio: 0.15
+test_ratio: 0.15
+fewshot_ratio: 0.10
+
+# Dataset version tag — stored in the splits manifest for provenance.
+# Update after running inspect_dataset.py.
+version: "yang2025_preprocessed"

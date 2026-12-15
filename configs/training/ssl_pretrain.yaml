@@ -1,0 +1,35 @@
+# SSL pretraining configuration for masked signal modelling.
+# Inherits structure from configs/training/default.yaml but tuned for SSL.
+
+seed: 42
+max_epochs: 100
+patience: 20
+monitor_metric: val_loss
+monitor_mode: min
+track_bacc: false
+
+optimizer: adamw
+lr: 3.0e-4
+weight_decay: 0.01
+beta1: 0.9
+beta2: 0.95
+
+scheduler: cosine_warmup
+warmup_epochs: 10
+
+batch_size: 32
+gradient_accumulation_steps: 2
+
+use_amp: true
+amp_dtype: bfloat16
+grad_clip_norm: 1.0
+
+checkpoint_dir: experiments/checkpoints/ssl_pretrain
+save_every_n_epochs: 10
+
+gpu_safety_threshold_mib: 8192
+
+# ssl_val_n: 0 = use global val subjects for SSL checkpoint selection.
+# This was the behaviour for job 18047.  See ssl_pretrain_clean.yaml for a
+# version that does not contaminate the global validation subjects.
+ssl_val_n: 0

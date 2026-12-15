@@ -1,0 +1,30 @@
+# data — DVC-tracked
+data/raw/
+data/processed/
+
+# environments
+neurobrdg/
+neuroBrd/
+*.egg-info/
+__pycache__/
+*.py[cod]
+*.so
+
+# experiments
+experiments/
+mlruns/
+*.ckpt
+*.pt
+*.pth
+*.onnx
+
+# notebooks
+.ipynb_checkpoints/
+
+# editor
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,31 @@
+# Compact transformer — designed for 10 GB MIG instance
+# Estimated peak GPU memory: ~1.5 GB at batch=64, n_patches=40
+# Run inspect_dataset.py on Vulpix to confirm n_times (1000 vs 875).
+
+name: transformer_tiny
+
+# --- Data geometry ---
+# Yang et al. (2025) WBCIC-SHU preprocessed .mat: 58 channels, 250 Hz
+# n_times=1000 → 4 s; thesis derivative may be 875 → 3.5 s
+# Run inspect_dataset.py to confirm; patch_len=25 divides both 1000 and 875.
+n_channels: 58
+n_times: 1000        # confirm with inspect_dataset.py; may be 875 (thesis derivative)
+patch_len: 25        # 1000/25=40 patches or 875/25=35 patches
+
+# --- Architecture ---
+d_model: 64
+n_heads: 4
+n_layers: 4
+ffn_ratio: 4
+dropout: 0.1
+attn_dropout: 0.0
+pre_norm: true
+
+# --- SSL ---
+mask_ratio: 0.65
+embed_dropout: 0.1
+
+# --- Downstream ---
+n_classes: 2         # 2C subjects (51 of 62); update to 3 for the 3C subset
+clf_hidden_dim: 0    # 0 = linear probe; >0 = MLP head
+clf_dropout: 0.1

@@ -1,0 +1,22 @@
+# Preprocessing config for WBCIC-SHU preprocessed .mat files.
+#
+# The .mat files already have the following operations applied:
+#   - ECG/EOG channel removal, re-reference to Pz
+#   - Bandpass 0.5–40 Hz, notch 50 Hz
+#   - Epoching and baseline removal
+#   - Downsampling to 250 Hz
+#
+# preprocess.py skips all of the above. Only z-score normalization is applied.
+already_preprocessed: true
+
+sfreq: 250.0
+epoch_len_s: 4.0     # 1000 samples at 250 Hz; may be 3.5 s if n_times=875
+
+# Fields below are unused when already_preprocessed=true.
+# Kept for reference and for the continuous-recording code path (load_wbcic_bdf).
+l_freq: 0.5
+h_freq: 40.0
+filter_order: 5
+epoch_overlap_s: 0.0
+artifact_threshold_uv: 100.0
+reject_flat_epochs: true

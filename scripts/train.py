@@ -20,6 +20,7 @@ from __future__ import annotations
 import random
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import hydra
@@ -34,6 +35,7 @@ from neurobridge.data.splits import load_splits
 from neurobridge.evaluation.metrics import (
     balanced_accuracy,
     expected_calibration_error,
+    macro_f1,
     risk_coverage_curve,
 )
 from neurobridge.models.eegnet import EEGNet
@@ -125,7 +127,10 @@ def _evaluate(
     loader,
     device: torch.device,
 ) -> dict[str, float]:
-    """Return balanced_accuracy, ECE, and risk-coverage on loader."""
+    """Return classification metrics on loader.
+
+    Returns: balanced_accuracy, macro_f1, cross_entropy, ECE, risk-coverage.
+    """
     model.eval()
     all_probs: list[np.ndarray] = []
     all_labels: list[np.ndarray] = []
@@ -142,14 +147,21 @@ def _evaluate(
     labels_arr = np.concatenate(all_labels, axis=0)  # (N,)
     preds = probs_arr.argmax(axis=1)
 
+    # Cross-entropy from predicted probabilities, clipped to avoid log(0).
+    ce = float(-np.log(
+        np.clip(probs_arr[np.arange(len(labels_arr)), labels_arr], 1e-9, 1.0)
+    ).mean())
+
     rc = risk_coverage_curve(labels_arr, probs_arr)
     return {
         "balanced_accuracy": float(balanced_accuracy(labels_arr, preds)),
-        "ece": float(expected_calibration_error(labels_arr, probs_arr)),
-        "rc_100": float(rc.get(1.0, float("nan"))),
-        "rc_90":  float(rc.get(0.9, float("nan"))),
-        "rc_80":  float(rc.get(0.8, float("nan"))),
-        "rc_70":  float(rc.get(0.7, float("nan"))),
+        "macro_f1":          float(macro_f1(labels_arr, preds)),
+        "cross_entropy":     ce,
+        "ece":               float(expected_calibration_error(labels_arr, probs_arr)),
+        "rc_100":            float(rc.get(1.0, float("nan"))),
+        "rc_90":             float(rc.get(0.9, float("nan"))),
+        "rc_80":             float(rc.get(0.8, float("nan"))),
+        "rc_70":             float(rc.get(0.7, float("nan"))),
     }
 
 
@@ -280,13 +292,27 @@ def main(cfg: DictConfig) -> None:
         )
 
         print(f"[train] Training on {trainer.device}.")
+        t_train_start = time.perf_counter()
         history = trainer.fit()
+        training_time_s = time.perf_counter() - t_train_start
 
         final_epoch = len(history["train_loss"])
         print(
             f"[train] Finished after {final_epoch} epoch(s). "
             f"Best {trainer_cfg.monitor_metric}: {trainer._best_metric:.4f}"
         )
+        print(f"[train] Training time: {training_time_s:.1f}s ({training_time_s/60:.1f} min)")
+        mlflow.log_metric("training_time_s", training_time_s)
+
+        # GPU memory peak (will be 0 on CPU runs).
+        if torch.cuda.is_available():
+            peak_alloc = torch.cuda.max_memory_allocated() / 1024**2
+            peak_reserved = torch.cuda.max_memory_reserved() / 1024**2
+            mlflow.log_metrics({
+                "peak_gpu_allocated_mib": peak_alloc,
+                "peak_gpu_reserved_mib": peak_reserved,
+            })
+            print(f"[train] GPU peak allocated: {peak_alloc:.0f} MiB / reserved: {peak_reserved:.0f} MiB")
 
         # ── Evaluate best checkpoint ─────────────────────────────────────── #
         best_ckpt = ckpt_dir / "best.pt"

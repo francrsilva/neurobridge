@@ -1,0 +1,1 @@
+.\neuroBrd\Scripts\Activate.ps1

@@ -39,7 +39,18 @@ from neurobridge.data.splits import create_splits, load_splits, save_splits
 # ── Dataset layout discovery ────────────────────────────────────────────────
 
 def discover_subjects(raw_dir: Path, file_format: str = "mat") -> list[str]:
-    """Find all subject IDs by scanning for BIDS-like file names."""
+    """Find all subject IDs by scanning for BIDS-like directory/file names.
+
+    The containing directory is always the canonical subject ID. For each
+    .{file_format} file, the first path component that starts with "sub-"
+    (scanning from root toward leaf) is taken as the subject ID. This means
+    folder sub-011 is registered as "sub-011" even when its files are named
+    sub-012_*.mat — the WBCIC-SHU known filename offset (sub-011 through
+    sub-051) is handled transparently.
+
+    Falls back to extracting a "sub-" token from the filename stem only when
+    no "sub-" directory component exists (flat layout without per-subject dirs).
+    """
     subject_ids: set[str] = set()
     for path in raw_dir.rglob(f"*.{file_format}"):
         for part in path.parts:

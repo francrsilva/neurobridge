@@ -1,0 +1,39 @@
+# Training defaults
+# Gradient accumulation lets effective_batch = batch_size * gradient_accumulation_steps
+# Set batch_size conservatively; increase grad_accum_steps to compensate.
+
+seed: 42
+max_epochs: 100
+patience: 20
+monitor_metric: val_loss
+monitor_mode: min
+track_bacc: false   # set true for supervised classification (val_bacc requires loss_fn)
+
+# Optimizer
+optimizer: adamw
+lr: 3.0e-4
+weight_decay: 0.01
+beta1: 0.9
+beta2: 0.95
+
+# Scheduler: cosine warmup
+scheduler: cosine_warmup
+warmup_epochs: 10
+
+# Batch / gradient accumulation
+batch_size: 32
+gradient_accumulation_steps: 2   # effective_batch = 64
+
+# Mixed precision — BF16 is stable on A100
+use_amp: true
+amp_dtype: bfloat16
+
+# Gradient clipping
+grad_clip_norm: 1.0
+
+# Checkpointing
+checkpoint_dir: experiments/checkpoints
+save_every_n_epochs: 5
+
+# Memory safety threshold (MiB) — trainer raises if peak exceeds this
+gpu_safety_threshold_mib: 8192

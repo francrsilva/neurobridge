@@ -1,0 +1,33 @@
+# Supervised transformer from random initialisation.
+# Comparable training budget to EEGNet baseline for fair comparison.
+
+seed: 42
+mode: scratch
+max_epochs: 100
+patience: 20
+monitor_metric: val_bacc
+monitor_mode: max
+track_bacc: true
+
+optimizer: adamw
+lr: 3.0e-4
+weight_decay: 0.01
+beta1: 0.9
+beta2: 0.95
+
+scheduler: cosine_warmup
+warmup_epochs: 10
+
+batch_size: 32
+gradient_accumulation_steps: 2
+
+use_amp: true
+amp_dtype: bfloat16
+grad_clip_norm: 1.0
+
+checkpoint_dir: experiments/checkpoints/transformer_scratch
+save_every_n_epochs: 10
+
+gpu_safety_threshold_mib: 8192
+
+ssl_checkpoint: null

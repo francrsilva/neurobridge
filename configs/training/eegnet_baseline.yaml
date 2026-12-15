@@ -1,0 +1,32 @@
+# EEGNet supervised baseline training configuration.
+# Overrides configs/training/default.yaml for the classification task.
+# Primary metric is balanced accuracy (val_bacc), not val_loss.
+
+seed: 42
+max_epochs: 150
+patience: 20
+monitor_metric: val_bacc
+monitor_mode: max
+track_bacc: true
+
+optimizer: adamw
+lr: 1.0e-3
+weight_decay: 0.01
+beta1: 0.9
+beta2: 0.95
+
+scheduler: cosine_warmup
+warmup_epochs: 10
+
+batch_size: 64
+gradient_accumulation_steps: 1
+
+use_amp: true
+amp_dtype: bfloat16
+
+grad_clip_norm: 1.0
+
+checkpoint_dir: experiments/checkpoints/eegnet_baseline
+save_every_n_epochs: 10
+
+gpu_safety_threshold_mib: 8192

@@ -1,0 +1,8 @@
+name: eegnet
+
+# EEGNet Lawhern et al. 2018 hyperparameters.
+# F2 must equal F1 * D.
+F1: 8         # temporal filter bank size
+D: 2          # depth multiplier (depthwise spatial convolution)
+F2: 16        # separable filter bank size (= F1 * D)
+dropout: 0.5
