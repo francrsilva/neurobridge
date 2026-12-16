@@ -4,7 +4,7 @@
 
 End-to-end BCI prototype: self-supervised EEG transformer, cross-subject generalization, few-shot adaptation, real-time inference service. 8-week timeline at 10–15 h/week.
 
-**Career target:** Founding ML Engineer at Noïa Labs. Every decision should reflect production-grade ML engineering, not academic prototyping.
+Every decision should reflect production-grade ML engineering, not academic prototyping.
 
 ---
 
