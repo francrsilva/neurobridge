@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>NeuroBridge · Replay EEG de 4 s</title>
+<style>
+:root{color-scheme:dark;--bg:#101821;--panel:#17232e;--text:#eef3f6;--muted:#bad0da;--border:#3c5664;--accent:#8af0dc;--amber:#ffd27f;--blue:#b0d1ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{width:min(1120px,100% - 32px);margin:38px auto 50px}
+header{margin-bottom:20px;max-width:76ch}p{margin:.45rem 0 1rem}h1{font-size:clamp(2rem,4vw,3rem);line-height:1.04;margin:.25rem 0 .75rem;letter-spacing:-.04em}h2{font-size:1.25rem;margin:0 0 .7rem}
+small,.muted{color:var(--muted)}code{overflow-wrap:anywhere}button,input,select{font:inherit}button,select{border:1px solid var(--border);border-radius:8px;color:var(--text);background:#243845;padding:8px 11px}button.primary{color:#102a2a;background:var(--accent);border-color:var(--accent);font-weight:750}button:disabled{opacity:.55}button:not(:disabled),select,input[type=range]{cursor:pointer}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.tag{display:inline-block;color:var(--accent);font-size:.77rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;align-items:start}
+.panel{padding:18px;border:1px solid var(--border);background:var(--panel);border-radius:14px;min-width:0}
+.banner{padding:11px 14px;border:1px solid #765f3d;background:#31291e;border-radius:9px;color:#ffe4b2;margin-bottom:14px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.controls label{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kicker{margin:.6rem 0;color:var(--muted);font-size:.9rem}
+.target-row{display:flex;gap:8px;margin:.65rem 0}
+.target{flex:1;background:#202e39;border:2px solid var(--border);border-radius:9px;padding:8px;font-weight:700;text-align:center}
+.target[data-active="true"]{border-color:var(--accent);background:#205250;color:#fff}
+.timeline{width:100%;height:14px;accent-color:var(--accent);margin-top:5px}
+#decision{min-height:1.7em;margin:.7rem 0 .2rem;font-size:1.25rem;font-weight:760;color:var(--blue)}
+#decision[data-state="abstain"]{color:var(--amber)}
+#truth{min-height:1.6em;margin:.2rem 0}
+.slider{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px}
+.slider input{width:100%;grid-column:1 / -1;accent-color:var(--accent)}
+.slider output{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.stat{border:1px solid var(--border);border-radius:8px;padding:7px;line-height:1.3}
+.stat span{font-size:clamp(.65rem,1.5vw,.78rem);color:var(--muted);display:block}.stat strong{font-variant-numeric:tabular-nums;font-size:clamp(.95rem,2.4vw,1.35rem)}
+#curve{display:block;width:100%;height:auto;color:var(--muted)}
+.axis{stroke:#90aebb;stroke-width:1}.chart-label{fill:#bfd1da;font-size:12px}.curve-line{fill:none;stroke:var(--accent);stroke-width:2}.curve-point{fill:var(--amber);stroke:#101821;stroke-width:2}
+.footer{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--border)}
+details summary{cursor:pointer}details p{margin:.5rem 0 .2rem}
+@media(max-width:780px){main{margin:18px auto 28px}.grid{grid-template-columns:1fr}.panel{padding:13px}}
+
+.validation{margin-top:14px}.v-table{overflow-x:auto}.v-table table{border-collapse:collapse;width:100%;font-size:.875rem;line-height:1.35}.v-table caption{text-align:left;color:var(--muted);padding:0 0 .65rem}.v-table th,.v-table td{border-bottom:1px solid var(--border);text-align:left;padding:.45rem .4rem;vertical-align:middle}.v-table tbody td{font-variant-numeric:tabular-nums}.v-table td small{display:block}.v-bar{display:block;width:100%;min-width:40px;height:4px;margin-top:3px;appearance:none;border:0;border-radius:4px;background:var(--border);color:var(--accent)}.v-bar::-webkit-progress-bar{background:var(--border);border-radius:4px}.v-bar::-webkit-progress-value{background:var(--accent);border-radius:4px}.v-bar::-moz-progress-bar{background:var(--accent);border-radius:4px}.v-bar.err::-webkit-progress-value{background:var(--amber)}.v-bar.err::-moz-progress-bar{background:var(--amber)}.examples button{font-size:.86rem}
+@media(max-width:450px){.v-table th,.v-table td{padding:.35rem .18rem;font-size:.73rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<span class="tag" id="demoTag">NeuroBridge / Replay</span>
+<h1>Reproduzir uma decisão EEG</h1>
+<p>Imagina agarrar com a mão esquerda ou direita. O EEGNet dá uma previsão ao fim da janela; a política decide se destaca a opção prevista ou se se abstém.</p>
+</header>
+<div class="banner" id="demoBanner">Offline. A espera de 4 s é simulada.</div>
+<div class="grid">
+<section class="panel" aria-labelledby="replay-title">
+<h2 id="replay-title">1. Replay de um ensaio</h2>
+<div class="controls"><label for="subject">Participante
+<select id="subject"><option value="">Todos os participantes</option></select></label></div>
+<div class="controls">
+<button id="prev" type="button" aria-label="Ensaio anterior">← Anterior</button>
+<button id="next" type="button" aria-label="Ensaio seguinte">Seguinte →</button>
+<button id="play" class="primary" type="button">Reproduzir 4 s</button>
+<button id="reset" type="button">Repor</button>
+</div>
+
+<div class="controls examples">
+<button id="exampleAct" type="button">Carregar exemplo com comando</button>
+<button id="exampleAbstain" type="button">Carregar exemplo de abstenção</button>
+</div>
+<p class="kicker" id="exampleHint">Os exemplos seguem o limiar e o filtro atuais. Carrega um e usa «Reproduzir 4 s».</p>
+<p class="kicker" id="trial"></p>
+<progress class="timeline" id="progress" max="4" value="0" aria-label="Tempo de sinal reproduzido"></progress>
+<div class="kicker" id="clock">0,0 / 4,0 s</div>
+<div class="target-row"><div id="left" class="target" data-active="false">← Esquerda</div><div id="right" class="target" data-active="false">Direita →</div></div>
+<div id="decision" role="status" aria-live="polite"></div>
+<p id="truth" class="muted"></p>
+</section>
+<section class="panel" aria-labelledby="results-title">
+<h2 id="results-title">2. Ajustar o limiar</h2>
+<div class="slider"><label for="threshold">Confiança mínima para destacar</label><output id="thresholdValue" for="threshold"></output>
+<input id="threshold" type="range" min="50" max="100" step="1" value="75" aria-describedby="hint">
+</div>
+<small id="hint">0,75 é um ponto de partida para explorar, não um limiar validado. A confiança é a maior probabilidade prevista pelo modelo.</small>
+<div class="stats" aria-live="polite">
+<div class="stat"><strong id="coverage">—</strong><span>Ensaios com comando</span></div>
+<div class="stat"><strong id="error">—</strong><span>Erro entre comandos</span></div>
+<div class="stat"><strong id="abstentions">—</strong><span>Abstenções</span></div>
+</div>
+<p class="kicker" id="counts"></p>
+<svg id="curve" role="img" aria-label="Curva de erro entre comandos em função da cobertura" viewBox="0 0 340 177">
+<line class="axis" x1="42" y1="18" x2="42" y2="137"/><line class="axis" x1="42" y1="137" x2="321" y2="137"/>
+<text class="chart-label" x="48" y="13">Erro entre comandos (%)</text>
+<text class="chart-label" id="chartTop" x="34" y="24" text-anchor="end"></text>
+<text class="chart-label" x="34" y="141" text-anchor="end">0</text>
+<text class="chart-label" x="39" y="154">0</text><text class="chart-label" x="299" y="154">100</text>
+<text class="chart-label" x="137" y="171">Cobertura (%)</text>
+<polyline class="curve-line" id="curveLine" points=""/><circle class="curve-point" id="curvePoint" r="5" visibility="hidden"/>
+</svg>
+</section>
+</div>
+
+<section class="panel validation" aria-labelledby="validation-title">
+<h2 id="validation-title">3. Validação por participante</h2>
+<p class="muted" id="validation-caption"></p>
+<div class="v-table"><table aria-describedby="validation-caption">
+<thead><tr><th scope="col">Participante</th><th scope="col">Comandos<br>Ensaios com comando</th><th scope="col">Erros<br>Entre comandos</th><th scope="col">Sempre agir<br>Erro entre comandos</th></tr></thead>
+<tbody id="validationRows"></tbody></table></div>
+<p class="kicker" id="validationRange"></p>
+</section>
+<section class="panel validation" id="comparisonPanel" aria-labelledby="comparison-title" hidden>
+<h2 id="comparison-title">4. Comparação offline das políticas</h2>
+<p>A política com descritores do sinal não reduziu o erro com a mesma cobertura. O replay mantém a regra baseada só na confiança.</p>
+<div class="v-table"><table>
+<caption>Erro entre comandos. A ordenação retrospetiva iguala a cobertura por participante; não está disponível em tempo real.</caption>
+<thead><tr><th scope="col">Cobertura alvo</th><th scope="col">Só confiança</th><th scope="col">Confiança + sinal</th></tr></thead>
+<tbody id="comparisonRows"></tbody></table></div>
+<p class="kicker" id="comparisonHoldout"></p>
+</section>
+<section class="footer">
+<details><summary>Origem dos números e limites</summary>
+<p id="provenance"></p>
+<p>A política vê uma previsão por ensaio. «Espera» significa apenas que os 4 s ainda não terminaram; o modelo não escolhe esperar mais. «Comando» significa apenas realçar uma opção nesta página. A referência só aparece depois da decisão.</p>
+</details>
+</section>
+</main>
+<script id="data" type="application/json">__DEMO_DATA__</script>
+<script id="policyStudy" type="application/json">__POLICY_STUDY__</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const fmt = new Intl.NumberFormat("pt-PT", {maximumFractionDigits: 1, minimumFractionDigits: 1});
+const fmt2 = new Intl.NumberFormat("pt-PT", {maximumFractionDigits: 2, minimumFractionDigits: 2});
+const count = new Intl.NumberFormat("pt-PT");
+const pct = n => fmt.format(100*n) + "%";
+const names = ["esquerda", "direita"];
+const WAIT_MS = 4000;
+
+function pick(row, threshold) {
+  const p = row[3], prediction = p >= .5 ? 1 : 0, confidence = Math.max(p,1-p);
+  return {prediction, confidence, issued: confidence >= threshold};
+}
+function summary(rows, threshold) {
+  let issued=0, wrong=0;
+  for(const row of rows) {
+    const d = pick(row, threshold);
+    if(d.issued) { issued++; if(d.prediction !== row[2]) wrong++; }
+  }
+  return {issued, wrong, abstain: rows.length-issued,
+          coverage: rows.length ? issued/rows.length : 0, error: issued ? wrong/issued : null};
+}
+let rows = data.trials, index = 0, phase = "idle", run = 0, timer;
+function threshold(){return Number($("threshold").value)/100;}
+function describePosition(){
+  const [subject,id] = rows[index];
+  $("trial").textContent = "Ensaio " + count.format(index+1) + " de " + count.format(rows.length) + " · " + subject + " · " + id;
+  $("prev").disabled = index === 0;
+  $("next").disabled = index === rows.length-1;
+}
+function state(text,kind){
+  $("decision").textContent=text;
+  $("decision").dataset.state=kind;
+}
+function elapsed(ms){
+  $("progress").value = Math.min(4,ms/1000);
+  $("clock").textContent = fmt.format(Math.min(4,ms/1000))+" / 4,0 s";
+}
+function disableHighlight(){
+  $("left").dataset.active="false";
+  $("right").dataset.active="false";
+}
+function reset(){
+  ++run; clearTimeout(timer);
+  phase="idle"; elapsed(0); disableHighlight();
+  $("play").disabled=false;
+  $("truth").textContent="";
+  state("Pronto para reproduzir","idle");
+}
+function reveal(){
+  if(phase!=="done") return;
+  const row=rows[index], d=pick(row,threshold());
+  disableHighlight();
+  if(d.issued) {
+    $(d.prediction ? "right":"left").dataset.active="true";
+    state("Destacou "+names[d.prediction]+" · "+pct(d.confidence),"act");
+  } else {
+    state("Absteve-se · "+pct(d.confidence)+" abaixo do limiar","abstain");
+  }
+  $("truth").textContent="Referência: "+names[row[2]]+
+    (d.issued ? (row[2]===d.prediction ? " · comando correto":" · comando errado") : " · sem comando");
+}
+function play(){
+  reset(); const token=run, start=performance.now(); phase="waiting";
+  $("play").disabled=true;
+  state("A aguardar a janela completa…","wait");
+  function tick(){
+    if(token!==run) return;
+    const passed=performance.now()-start;
+    elapsed(passed);
+    if(passed>=WAIT_MS){
+      phase="done"; $("play").disabled=false; reveal();
+    } else {
+      timer=setTimeout(tick, Math.min(50, Math.max(1,WAIT_MS-passed)));
+    }
+  }
+  tick();
+}
+function updateMetrics(){
+  updateValidation();
+  const t=threshold(), s=summary(rows,t);
+  $("thresholdValue").textContent=fmt2.format(t);
+  $("coverage").textContent=pct(s.coverage);
+  $("error").textContent=s.error===null?"—":pct(s.error);
+  $("abstentions").textContent=count.format(s.abstain);
+  $("counts").textContent=count.format(s.issued)+" de "+count.format(rows.length)+
+    " com comando; "+count.format(s.wrong)+" comandos errados.";
+  const points=[];
+  for(let i=100;i>=50;i--){const a=summary(rows,i/100);if(a.error!==null)points.push(a);}
+  const top=Math.max(.1,Math.ceil(Math.max(0,...points.map(a=>a.error))*10)/10);
+  const x = a=>42+279*a.coverage, y = a=>137-119*a.error/top;
+  $("chartTop").textContent=count.format(Math.round(top*100));
+  $("curveLine").setAttribute("points",points.map(a=>x(a).toFixed(2)+","+y(a).toFixed(2)).join(" "));
+  const point=$("curvePoint");
+  point.setAttribute("visibility",s.error===null?"hidden":"visible");
+  if(s.error!==null){point.setAttribute("cx",x(s));point.setAttribute("cy",y(s));}
+  reveal();
+}
+function move(delta){
+  if(index+delta<0 || index+delta>=rows.length) return;
+  reset(); index+=delta; describePosition();
+}
+for(const id of data.subjects) {
+  const option=document.createElement("option");option.value=id;option.textContent=id;$("subject").append(option);
+}
+$("subject").addEventListener("change",()=>{
+  reset(); const s=$("subject").value;
+  rows=s?data.trials.filter(r=>r[0]===s):data.trials;index=0;describePosition();updateMetrics();
+});
+$("prev").addEventListener("click",()=>move(-1));
+$("next").addEventListener("click",()=>move(1));
+$("reset").addEventListener("click",reset);
+$("play").addEventListener("click",play);
+$("threshold").addEventListener("input", updateMetrics);
+
+const validationGroups = data.subjects.map(id => [id,data.trials.filter(r=>r[0]===id)]);
+const baselineBySubject = new Map(validationGroups.map(([id, trials])=>[id,summary(trials,.5)]));
+const policyStudy = JSON.parse($("policyStudy").textContent);
+const synthetic = data.mode === "synthetic";
+$("demoTag").textContent = synthetic ? "NeuroBridge / Dados sintéticos" : "NeuroBridge / Validação local";
+$("demoBanner").textContent = (synthetic
+  ? "Dados sintéticos. Os exemplos e números nesta página não são resultados de EEGNet."
+  : "Replay offline das previsões já calculadas nos derivados do WBCIC-SHU.")
+  + " A espera de 4 s é simulada. Sem EEG em direto, inferência nova ou comandos externos.";
+$("validation-caption").textContent = "O gráfico mostra todo o grupo, mesmo com filtro no replay. "
+  + "A referência «sempre agir» emite um comando em todos os ensaios.";
+$("provenance").textContent = count.format(data.trials.length) + " ensaios, " + data.subjects.length
+  + (synthetic ? " perfis sintéticos. As pontuações são geradas por uma regra fixa, não por um modelo."
+  : " participantes de validação, 58 canais, 1.000 amostras a 250 Hz. SHA-256 do checkpoint: "
+    + data.checkpoint + ". Não inclui o sinal EEG.");
+if (synthetic) $("validation-title").textContent = "3. Resultados por perfil sintético";
+function addCell(row, value, heading=false){
+  const cell=document.createElement(heading?"th":"td");
+  if(heading) cell.scope="row";
+  cell.textContent=value;
+  row.append(cell);
+  return cell;
+}
+function metricCell(row, fraction, numerator, denominator, error=false){
+  const cell=addCell(row,fraction===null?"Não aplicável":pct(fraction));
+  const label=document.createElement("small");
+  label.textContent=count.format(numerator)+"/"+count.format(denominator);
+  cell.append(label);
+  if(fraction!==null){
+    const bar=document.createElement("progress");
+    bar.className="v-bar"+(error?" err":"");
+    bar.max=1; bar.value=fraction;
+    bar.setAttribute("aria-hidden","true"); cell.append(bar);
+  }
+  return cell;
+}
+function updateValidation(){
+  const t=threshold(), body=$("validationRows"), validErrors=[];
+  body.replaceChildren();
+  for(const [id,trials] of validationGroups){
+    const m=summary(trials,t), b=baselineBySubject.get(id), row=document.createElement("tr");
+    if(m.error!==null) validErrors.push(m.error);
+    addCell(row,id,true);
+    metricCell(row,m.coverage,m.issued,trials.length);
+    metricCell(row,m.error,m.wrong,m.issued,true);
+    metricCell(row,b.error,b.wrong,b.issued,true);
+    body.append(row);
+  }
+  const span=validErrors.length
+    ? "Erro entre comandos por participante: "+pct(Math.min(...validErrors))+" a "+pct(Math.max(...validErrors))+". "
+    : "Nenhum participante teve comandos neste limiar. ";
+  $("validationRange").textContent=span+(validationGroups.length-validErrors.length)+
+    " de "+validationGroups.length+" sem comandos."
+    + (synthetic ? " Exemplos sintéticos, não resultados medidos."
+    : " Validação exploratória, não teste independente.");
+  $("exampleAct").disabled=!rows.some(r=>pick(r,t).issued);
+  $("exampleAbstain").disabled=!rows.some(r=>!pick(r,t).issued);
+}
+function loadExample(issued){
+  const t=threshold(), next=rows.findIndex(r=>pick(r,t).issued===issued);
+  if(next<0) return;
+  reset(); index=next; describePosition(); $("play").focus();
+}
+$("exampleAct").addEventListener("click",()=>loadExample(true));
+$("exampleAbstain").addEventListener("click",()=>loadExample(false));
+if (policyStudy) {
+  $("comparisonPanel").hidden=false;
+  for(const [target,confidence,signal] of policyStudy.matched){
+  const row=document.createElement("tr");
+  addCell(row,pct(target),true);
+  addCell(row,fmt2.format(100*confidence)+"%");
+  addCell(row,fmt2.format(100*signal)+"%");
+  $("comparisonRows").append(row);
+}
+const [cc,ce,sc,se]=policyStudy.heldOut67;
+$("comparisonHoldout").textContent="Outro teste: limiares definidos sem o participante avaliado, alvo de 67%. "+
+  "Só confiança: "+pct(cc)+" de cobertura, "+pct(ce)+" de erro. "+
+  "Confiança + sinal: "+pct(sc)+" de cobertura, "+pct(se)+" de erro. "+
+  "Estes limiares variam por participante e são distintos do seletor acima.";
+
+
+}
+reset();describePosition();updateMetrics();
+</script>
+</body>
+</html>

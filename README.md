@@ -6,6 +6,18 @@ NeuroBridge investigates whether masked-signal-modelling pretraining helps an EE
 
 > **Status:** work in progress. The data pipeline, EEGNet baseline, supervised transformer, SSL pretraining and downstream fine-tuning scripts are in place; benchmark results will be added as experiments complete. The transformer does not need to beat EEGNet — measuring where self-supervision helps, and where it does not, is the point.
 
+## Four-second offline demo
+
+Download or clone this repository, then open [`demo/index.html`](demo/index.html) in a browser. No installation, model download, or internet connection is needed. Load a command or abstention example, select **Reproduzir 4 s**, and adjust the confidence slider. The trace examples are **synthetic** so the portfolio demo can run without participant data.
+
+## What the real validation showed
+
+A frozen EEGNet evaluated on 4,799 four-second trials from eight validation participants reached **80.79% pooled balanced accuracy** on the WBCIC-SHU MAT derivatives. At the illustrative threshold of **0.75**, the replay emitted commands on **66.3%** of trials, and **8.8%** of those commands were wrong. Individual error rates among commands ranged from **0.4% to 32.0%**.
+
+Adding a learned gate with signal descriptors did not reduce error in this comparison. The demo retains confidence-only gating. See [methods, results, and rebuild instructions](demo/README.md).
+
+The wait is simulated, not measured system latency. There is no live EEG, new inference in the browser, device control, validated universal threshold, or independent test result.
+
 ## Approach
 
 Four model variants are compared under identical subject-level splits and the same evaluation code:
